@@ -36,12 +36,14 @@ export async function writeReport(dir, data) {
   row("Website", uniq([w?.url, ex?.profile?.Website, ig?.profile?.externalUrl]));
   for (const [k, v] of Object.entries(w?.socials || {})) row(k[0].toUpperCase() + k.slice(1), v);
   row("Language", w?.meta?.lang);
+  if (ig?.profile?.followers != null) row("Instagram followers", String(ig.profile.followers));
+  if (ig?.profile?.picture) row("Profile picture", `\`${ig.profile.picture}\``);
   L.push("");
 
   L.push("## What was collected", "");
   if (w) L.push(`- Website: ${w.pages.length} pages, ${w.media.length} images/videos → \`text/website/all-pages.md\`, \`media/website/\``);
   if (ex) L.push(`- Instagram export: ${Object.entries(ex.counts).map(([k, n]) => `${n} ${k}`).join(", ") || "nothing"} → \`media/instagram-export/\``);
-  if (ig) L.push(`- Instagram @${ig.handle} (scraped): ${ig.posts.length} posts → \`media/instagram/\``);
+  if (ig) L.push(`- Instagram @${ig.handle} (scraped): ${ig.posts.length} posts → \`media/instagram/\`${ig.posts.length ? "" : " (posts need a login: --cookies-from-browser)"}`);
   L.push("", "Full details (every page, caption, file path) are in `business.json`.", "");
 
   const posts = [...(ex?.posts || []), ...(ig?.posts || [])].filter((p) => p.caption).slice(0, 40);

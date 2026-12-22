@@ -53,13 +53,18 @@ export async function scrapeInstagram(handle, dir, { limit = 60, cookiesFromBrow
         externalUrl: u.external_url ?? profile.externalUrl,
         category: u.category_name ?? profile.category,
         followers: u.edge_followed_by?.count ?? u.follower_count ?? profile.followers,
+        picture: profile.picture,
       };
+    }
+    if (m.subcategory === "avatar") {
+      profile.picture = rel;
+      continue;
     }
     const key = m.post_shortcode || m.shortcode || m.post_id || rel;
     if (!posts.has(key))
       posts.set(key, {
         url: m.post_url || (m.post_shortcode ? `https://www.instagram.com/p/${m.post_shortcode}/` : null),
-        date: m.post_date || m.date || null,
+        date: [m.post_date, m.date].find((d) => d && !String(d).includes("Invalid")) || null,
         caption: m.description || "",
         location: m.location_slug || m.location?.name || null,
         likes: m.likes ?? null,
@@ -68,12 +73,11 @@ export async function scrapeInstagram(handle, dir, { limit = 60, cookiesFromBrow
       });
     posts.get(key).media.push({ file: rel, type: m.extension || path.extname(file).slice(1) });
   }
-  if (!posts.size)
-    throw new Error(
-      run.status !== 0 && !cookiesFromBrowser
-        ? "Nothing downloaded: Instagram hides profiles from visitors who aren't logged in. Sign in to Instagram in your browser and add --cookies-from-browser brave (or firefox/chrome)."
-        : "Nothing downloaded (login expired, rate-limited, or the profile is private).",
-    );
+  const hint = cookiesFromBrowser
+    ? "login expired, rate-limited, or the profile is private"
+    : "Instagram blocks visitors who aren't logged in. Sign in to Instagram in your browser and add --cookies-from-browser brave (or firefox/chrome)";
+  if (!posts.size && !profile.username) throw new Error(`Nothing downloaded: ${hint}.`);
+  if (!posts.size) console.warn(`  Only the profile was collected, no posts: ${hint}.`);
   return {
     handle: user,
     collectedAt: new Date().toISOString(),
