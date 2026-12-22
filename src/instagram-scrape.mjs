@@ -68,6 +68,12 @@ export async function scrapeInstagram(handle, dir, { limit = 60, cookiesFromBrow
       });
     posts.get(key).media.push({ file: rel, type: m.extension || path.extname(file).slice(1) });
   }
+  if (!posts.size)
+    throw new Error(
+      run.status !== 0 && !cookiesFromBrowser
+        ? "Nothing downloaded: Instagram hides profiles from visitors who aren't logged in. Sign in to Instagram in your browser and add --cookies-from-browser brave (or firefox/chrome)."
+        : "Nothing downloaded (login expired, rate-limited, or the profile is private).",
+    );
   return {
     handle: user,
     collectedAt: new Date().toISOString(),
