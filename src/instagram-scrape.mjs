@@ -11,18 +11,22 @@ function hasGalleryDl() {
   return spawnSync("gallery-dl", ["--version"], { encoding: "utf8" }).status === 0;
 }
 
-export async function scrapeInstagram(handle, dir, { limit = 60, cookiesFromBrowser, sleep = "2-5" } = {}) {
+export async function scrapeInstagram(handle, dir, { limit = "60", cookiesFromBrowser, sleep } = {}) {
   if (!hasGalleryDl())
     throw new Error("gallery-dl is not installed. Install it with:  sudo pacman -S gallery-dl   (or: pipx install gallery-dl)");
   const user = handle.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/.*$/, "");
   const target = path.join(dir, "media", "instagram");
   await fs.mkdir(target, { recursive: true });
 
+  const all = /^(all|0)$/i.test(String(limit));
   const args = [
     "--write-metadata",
     "-D", target,
-    "--range", `1-${limit}`,
-    "--sleep-request", sleep,
+    ...(all ? [] : ["--range", `1-${Number(limit)}`]),
+    // Full runs go slower so Instagram is less likely to block the account.
+    "--sleep-request", sleep || (all ? "3-8" : "2-5"),
+    // Remembers finished files, so an interrupted run can simply be started again.
+    "--download-archive", path.join(target, ".archive.sqlite3"),
     "-o", "include=avatar,posts,reels",
     "-o", "videos=true",
   ];

@@ -21,7 +21,7 @@ Sources (any combination; re-running adds to the same folder):
 Options:
   --max-pages <n>              Website pages to crawl (default 30)
   --ignore-robots              Crawl pages robots.txt disallows (only with the owner's permission)
-  --limit <n>                  Instagram items to scrape (default 60)
+  --limit <n|all>              Instagram items to scrape (default 60; "all" = every post, slower)
   --cookies-from-browser <b>   firefox | chrome | chromium | brave …: use that browser's Instagram login
   --out <dir>                  Output root (default ./output)
 
@@ -81,7 +81,7 @@ if (a.export)
 if (a.instagram)
   await step(`Instagram ${a.instagram}`, async () => {
     data.sources.instagram = await scrapeInstagram(a.instagram, dir, {
-      limit: Number(a.limit),
+      limit: a.limit,
       cookiesFromBrowser: a["cookies-from-browser"],
     });
   });

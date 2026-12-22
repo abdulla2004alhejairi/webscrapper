@@ -38,7 +38,9 @@ Arabic captions are repaired automatically (Meta's exports garble non-Latin text
 `sudo pacman -S gallery-dl` (or `pipx install gallery-dl`). Instagram nearly always needs a login:
 sign in to a **throwaway** account in Firefox/Chrome and pass `--cookies-from-browser firefox`.
 This goes against Instagram's terms; the account may be rate-limited or banned, and it breaks
-whenever Instagram changes. Use it only for businesses that asked you to build their site.
+whenever Instagram changes. `--limit` caps items (default 60); `--limit all` takes every post at a slower
+pace (3–8 s per request, so thousands of posts take hours). If it stops (rate limit), run the same command
+again later: finished files are skipped. Use it only for businesses that asked you to build their site.
 
 ## Websites
 
