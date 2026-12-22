@@ -1,0 +1,19 @@
+{
+  "name": "webscrapper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Collects a business's public text, photos and videos (website, Instagram) so a Ta'al website can be built from them.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "collect": "src/cli.mjs"
+  },
+  "scripts": {
+    "collect": "node src/cli.mjs"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0"
+  }
+}
