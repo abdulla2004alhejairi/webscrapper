@@ -84,6 +84,7 @@ export async function scrapeInstagram(handle, dir, { limit = "60", cookiesFromBr
   if (!posts.size) console.warn(`  Only the profile was collected, no posts: ${hint}.`);
   return {
     handle: user,
+    loggedIn: Boolean(cookiesFromBrowser),
     collectedAt: new Date().toISOString(),
     profile,
     posts: [...posts.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))),

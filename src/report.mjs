@@ -43,7 +43,7 @@ export async function writeReport(dir, data) {
   L.push("## What was collected", "");
   if (w) L.push(`- Website: ${w.pages.length} pages, ${w.media.length} images/videos → \`text/website/all-pages.md\`, \`media/website/\``);
   if (ex) L.push(`- Instagram export: ${Object.entries(ex.counts).map(([k, n]) => `${n} ${k}`).join(", ") || "nothing"} → \`media/instagram-export/\``);
-  if (ig) L.push(`- Instagram @${ig.handle} (scraped): ${ig.posts.length} posts → \`media/instagram/\`${ig.posts.length ? "" : " (posts need a login: --cookies-from-browser)"}`);
+  if (ig) L.push(`- Instagram @${ig.handle} (scraped): ${ig.posts.length} posts → \`media/instagram/\`${ig.posts.length ? "" : ig.loggedIn ? " (no posts visible: the profile is empty or private)" : " (posts need a login: --cookies-from-browser)"}`);
   L.push("", "Full details (every page, caption, file path) are in `business.json`.", "");
 
   const posts = [...(ex?.posts || []), ...(ig?.posts || [])].filter((p) => p.caption).slice(0, 40);
