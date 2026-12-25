@@ -9,6 +9,8 @@ npm install
 npm run collect -- --name "Some Cafe" --website https://example.com
 npm run collect -- --name "Some Cafe" --export ~/Downloads/instagram-xyz.zip
 npm run collect -- --name "Some Cafe" --instagram @handle --cookies-from-browser firefox
+npm run collect -- --name "Some Cafe" --facebook somecafe --tiktok @somecafe --linkedin somecafe
+npm run collect -- --name "Some Cafe" --website https://example.com --instagram @handle --all-socials
 npm run collect -- --help
 ```
 
@@ -24,6 +26,7 @@ Sources can be combined in one run. Re-running with the same `--name` adds to th
 | `media/website/`          | Website images/videos/icons (de-duplicated)                            |
 | `media/instagram-export/` | Photos/videos from the owner's export, by kind (posts, reels, stories…) |
 | `media/instagram/`        | Scraped Instagram media + gallery-dl `.json` metadata                  |
+| `media/<platform>/<account>/` | Facebook, TikTok, X, YouTube, LinkedIn, Telegram… media + metadata |
 
 ## Instagram: two ways
 
@@ -41,6 +44,36 @@ This goes against Instagram's terms; the account may be rate-limited or banned, 
 whenever Instagram changes. `--limit` caps items (default 60); `--limit all` takes every post at a slower
 pace (3–8 s per request, so thousands of posts take hours). If it stops (rate limit), run the same command
 again later: finished files are skipped. Use it only for businesses that asked you to build their site.
+
+## Other social media
+
+| Flag | What you get | Login? |
+| --- | --- | --- |
+| `--facebook <page>` | Page photos with captions and dates, profile picture | No, for public pages |
+| `--tiktok <@handle>` | Videos, captions, dates, likes, profile picture, followers | No |
+| `--x <@handle>` | Posts (text-only too), photos, videos, bio, avatar, banner | Sometimes: add `--cookies-from-browser` |
+| `--youtube <@handle>` | Videos (up to 1080p), titles, descriptions, thumbnails, channel avatar/banner | No |
+| `--linkedin <company>` | About text, industry, size, HQ address, website, followers, logo, recent posts | No (company pages only; personal profiles need a login) |
+| `--telegram <channel>` | Public channel posts, photos, videos, subscriber count | No |
+| `--whatsapp <number or link>` | The number from `wa.me`/`api.whatsapp.com` links; a channel's name, followers, picture | No (WhatsApp has no public posts) |
+| `--snapchat`, `--pinterest`, `--bluesky`, `--tumblr` | Whatever gallery-dl can get | Snapchat usually refuses (403) without cookies |
+| `--threads <@handle>` | The link only: Threads needs JavaScript. Scrape the matching Instagram instead | |
+| `--social <url>` | Any of the above; the platform is detected from the URL | |
+
+Every flag takes a handle or a full URL and can be repeated. `--limit` applies per account;
+YouTube uses `--max-videos` (default 20) because videos are large.
+
+**`--all-socials`** follows every social link found on the website, in the Instagram bio and on
+link-in-bio pages (Linktree, Taplink, Beacons…), and collects each account. Share buttons and links
+to single posts are ignored, the same account linked twice is collected once, and at most two
+accounts per platform are taken (pass others with `--social`). Map links are listed in the report.
+Instagram is only scraped here if it hasn't been collected in this folder before.
+
+Tools: gallery-dl (Facebook, X, TikTok, Snapchat, Pinterest, Bluesky, Tumblr) and yt-dlp (YouTube:
+`sudo pacman -S yt-dlp`; without it the tool runs `uvx yt-dlp` if [uv](https://docs.astral.sh/uv/) is
+installed). LinkedIn, Telegram, WhatsApp and link-in-bio pages are read directly. `--cookies-from-browser`
+(or `--cookies cookies.txt`) is passed to every platform. As with Instagram: use throwaway accounts,
+scraping goes against these sites' terms, and only do it for businesses that asked you to build their site.
 
 ## Websites
 

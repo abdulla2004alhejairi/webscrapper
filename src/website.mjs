@@ -141,7 +141,8 @@ export async function collectWebsite(startUrl, dir, { maxPages = 30, ignoreRobot
       if (/^tel:/i.test(href)) return void phones.add(decodeURIComponent(href.slice(4)).replace(/\s+/g, " "));
       const u = abs(href);
       if (!u || !/^https?:/.test(u)) return;
-      for (const [name, re] of SOCIAL) if (re.test(u)) (socials[name] ??= new Set()).add(u.split("?")[0]);
+      // WhatsApp links keep their query: the number is often in ?phone=.
+      for (const [name, re] of SOCIAL) if (re.test(u)) (socials[name] ??= new Set()).add(name === "whatsapp" ? u : u.split("?")[0]);
       const clean = canon(u);
       if (host(clean) === site && !SKIP_EXT.test(new URL(clean).pathname) && !seen.has(clean)) {
         seen.add(clean);

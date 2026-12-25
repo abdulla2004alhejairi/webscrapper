@@ -2,7 +2,7 @@
   "name": "webscrapper",
   "version": "0.1.0",
   "private": true,
-  "description": "Collects a business's public text, photos and videos (website, Instagram) so a Ta'al website can be built from them.",
+  "description": "Collects a business's public text, photos and videos (website, Instagram, Facebook, TikTok, X, YouTube, LinkedIn, Telegram, WhatsApp…) so a Ta'al website can be built from them.",
   "type": "module",
   "engines": {
     "node": ">=22"

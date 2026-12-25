@@ -69,6 +69,18 @@ const EXT_BY_TYPE = {
 
 const MAX_BYTES = 300 * 1024 * 1024;
 
+/** Some CDNs (e.g. WhatsApp's) send no content-type: tell images/videos apart by their first bytes. */
+function sniff(buf) {
+  const hex = buf.subarray(0, 12).toString("hex");
+  if (hex.startsWith("ffd8ff")) return "image/jpeg";
+  if (hex.startsWith("89504e47")) return "image/png";
+  if (hex.startsWith("474946")) return "image/gif";
+  if (hex.startsWith("52494646") && buf.subarray(8, 12).toString() === "WEBP") return "image/webp";
+  if (buf.subarray(4, 8).toString() === "ftyp") return /^(avif|avis)/.test(buf.subarray(8, 12).toString()) ? "image/avif" : "video/mp4";
+  if (hex.startsWith("1a45dfa3")) return "video/webm";
+  return null;
+}
+
 /** Download an image/video. Returns { file, bytes, type } or null (skipped). */
 export async function download(url, destDir, { referer, minBytes = 1500 } = {}) {
   try {
@@ -78,11 +90,13 @@ export async function download(url, destDir, { referer, minBytes = 1500 } = {}) 
       signal: AbortSignal.timeout(60_000),
     });
     if (!res.ok) return null;
-    const type = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    if (!/^(image|video)\//.test(type)) return null;
+    let type = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    const unknown = !type || type === "application/octet-stream" || type === "binary/octet-stream";
+    if (!unknown && !/^(image|video)\//.test(type)) return null;
     const len = Number(res.headers.get("content-length") || 0);
     if (len > MAX_BYTES) return null;
     const buf = Buffer.from(await res.arrayBuffer());
+    if (unknown && !(type = sniff(buf))) return null;
     if (buf.length < minBytes || buf.length > MAX_BYTES) return null;
     let ext = EXT_BY_TYPE[type] || path.extname(new URL(url).pathname).slice(0, 6) || "";
     const hash = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);
