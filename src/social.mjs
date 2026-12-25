@@ -297,13 +297,19 @@ async function viaGalleryDl(platform, url, handle, dir, o) {
   if (o.cookies) args.push("--cookies", o.cookies);
   args.push(cfg.url ? cfg.url(url, handle) : url.replace(/[?#].*$/, (q) => (/profile\.php/.test(url) ? q : "")));
   console.log(`  gallery-dl ${args.join(" ")}`);
-  const run = spawnSync("gallery-dl", args, { stdio: "inherit" });
-  if (run.status !== 0) console.warn("  gallery-dl reported an error (login needed, rate limit, or missing posts). Keeping what was downloaded.");
+  // stderr is captured (and still shown) so the real reason can be reported, e.g. "account could not be found".
+  const run = spawnSync("gallery-dl", args, { stdio: ["inherit", "inherit", "pipe"], encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+  const errText = run.stderr || "";
+  process.stderr.write(errText);
+  if (run.status !== 0) console.warn("  gallery-dl reported an error. Keeping what was downloaded.");
   const { profile, posts } = await readGalleryDlMeta(platform, target, dir);
   const loggedIn = Boolean(o.cookiesFromBrowser || o.cookies);
-  const hint = loggedIn
-    ? "login expired, rate-limited, or the account is private"
-    : cfg.hint || "it may need a login: sign in in your browser and add --cookies-from-browser firefox (or chrome/brave)";
+  const notFound = /could not be found|not found|does ?n[o']t exist|no such user|404 Not Found/i.test(errText);
+  const hint = notFound
+    ? `no ${LABELS[platform]} account "${handle}" exists; check the handle`
+    : loggedIn
+      ? "login expired, rate-limited, or the account is private"
+      : cfg.hint || "it may need a login: sign in in your browser and add --cookies-from-browser firefox (or chrome/brave)";
   if (!posts.length && !profile.picture && !profile.name) throw new Error(`Nothing downloaded: ${hint}.`);
   return { method: "gallery-dl", loggedIn, profile, posts, note: posts.length ? null : `Only the profile was collected, no posts: ${hint}.` };
 }
