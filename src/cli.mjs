@@ -34,8 +34,8 @@ Sources (any combination; re-running adds to the same folder):
 Options:
   --max-pages <n>              Website pages to crawl (default 30)
   --ignore-robots              Crawl pages robots.txt disallows (only with the owner's permission)
-  --limit <n|all>              Posts per account (default 60; "all" = every post, slower)
-  --max-videos <n|all>         YouTube videos to download (default 20)
+  --limit <n|all>              Posts per account (default all; a number caps it and goes faster)
+  --max-videos <n|all>         YouTube videos to download (default all)
   --cookies-from-browser <b>   firefox | chrome | chromium | brave …: use that browser's logins
   --cookies <file>             cookies.txt (Netscape format) instead of a browser
   --out <dir>                  Output root (default ./output)
@@ -56,8 +56,8 @@ const { values: a } = parseArgs({
     "all-socials": { type: "boolean", default: false },
     "max-pages": { type: "string", default: "30" },
     "ignore-robots": { type: "boolean", default: false },
-    limit: { type: "string", default: "60" },
-    "max-videos": { type: "string", default: "20" },
+    limit: { type: "string", default: "all" },
+    "max-videos": { type: "string", default: "all" },
     "cookies-from-browser": { type: "string" },
     cookies: { type: "string" },
     out: { type: "string" },
@@ -71,7 +71,8 @@ const requested = [
   ...(a.social || []).map((v) => [null, v]),
 ];
 
-if (a.help || !(a.website || a.export || a.instagram || requested.length)) {
+// --all-socials alone (with --name) works from what an earlier run already collected.
+if (a.help || !(a.website || a.export || a.instagram || requested.length || (a["all-socials"] && a.name))) {
   console.log(HELP);
   process.exit(a.help ? 0 : 1);
 }

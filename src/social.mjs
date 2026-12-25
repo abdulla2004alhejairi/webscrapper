@@ -326,7 +326,7 @@ async function viaYtDlp(url, handle, dir, o) {
   const target = path.join(dir, "media", "youtube", slugify(handle));
   await fs.mkdir(target, { recursive: true });
   const ffmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
-  const max = isAll(o.maxVideos) ? null : Number(o.maxVideos || 20);
+  const max = !o.maxVideos || isAll(o.maxVideos) ? null : Number(o.maxVideos);
   const args = [
     "--write-info-json",
     "--write-thumbnail",

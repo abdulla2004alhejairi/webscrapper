@@ -41,7 +41,7 @@ Arabic captions are repaired automatically (Meta's exports garble non-Latin text
 `sudo pacman -S gallery-dl` (or `pipx install gallery-dl`). Instagram nearly always needs a login:
 sign in to a **throwaway** account in Firefox/Chrome and pass `--cookies-from-browser firefox`.
 This goes against Instagram's terms; the account may be rate-limited or banned, and it breaks
-whenever Instagram changes. `--limit` caps items (default 60); `--limit all` takes every post at a slower
+whenever Instagram changes. `--limit` defaults to `all`: every post, at a slower
 pace (3–8 s per request, so thousands of posts take hours). If it stops (rate limit), run the same command
 again later: finished files are skipped. Use it only for businesses that asked you to build their site.
 
@@ -60,8 +60,8 @@ again later: finished files are skipped. Use it only for businesses that asked y
 | `--threads <@handle>` | The link only: Threads needs JavaScript. Scrape the matching Instagram instead | |
 | `--social <url>` | Any of the above; the platform is detected from the URL | |
 
-Every flag takes a handle or a full URL and can be repeated. `--limit` applies per account;
-YouTube uses `--max-videos` (default 20) because videos are large.
+Every flag takes a handle or a full URL and can be repeated. Everything is collected by default:
+`--limit 60` caps posts per account, and `--max-videos 20` caps YouTube videos (they're large).
 
 **`--all-socials`** follows every social link found on the website, in the Instagram bio and on
 link-in-bio pages (Linktree, Taplink, Beacons…), and collects each account. Share buttons and links
