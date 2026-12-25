@@ -67,7 +67,6 @@ const EXT_BY_TYPE = {
   "video/quicktime": ".mov",
 };
 
-const MAX_BYTES = 300 * 1024 * 1024;
 
 /** Some CDNs (e.g. WhatsApp's) send no content-type: tell images/videos apart by their first bytes. */
 function sniff(buf) {
@@ -82,31 +81,63 @@ function sniff(buf) {
 }
 
 /** Download an image/video. Returns { file, bytes, type } or null (skipped). */
+// No size cap: files stream straight to disk, so even long videos don't fill memory.
+// The timeout is for a stalled connection (60 s without data), not for the whole download.
 export async function download(url, destDir, { referer, minBytes = 1500 } = {}) {
+  const ac = new AbortController();
+  let timer = setTimeout(() => ac.abort(), 60_000);
+  const alive = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => ac.abort(), 60_000);
+  };
+  let tmp = null;
   try {
     const res = await fetch(url, {
       headers: { "user-agent": UA, ...(referer ? { referer } : {}) },
       redirect: "follow",
-      signal: AbortSignal.timeout(60_000),
+      signal: ac.signal,
     });
-    if (!res.ok) return null;
+    if (!res.ok || !res.body) return null;
     let type = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     const unknown = !type || type === "application/octet-stream" || type === "binary/octet-stream";
-    if (!unknown && !/^(image|video)\//.test(type)) return null;
-    const len = Number(res.headers.get("content-length") || 0);
-    if (len > MAX_BYTES) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (unknown && !(type = sniff(buf))) return null;
-    if (buf.length < minBytes || buf.length > MAX_BYTES) return null;
-    let ext = EXT_BY_TYPE[type] || path.extname(new URL(url).pathname).slice(0, 6) || "";
-    const hash = crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);
+    if (!unknown && !/^(image|video)\//.test(type)) {
+      await res.body.cancel().catch(() => {});
+      return null;
+    }
+    await fs.mkdir(destDir, { recursive: true });
+    tmp = path.join(destDir, `.part-${crypto.randomUUID()}`);
+    const sha = crypto.createHash("sha256");
+    let bytes = 0;
+    let head = Buffer.alloc(0);
+    const fh = await fs.open(tmp, "w");
+    try {
+      for await (const chunk of res.body) {
+        alive();
+        const b = Buffer.from(chunk);
+        if (head.length < 16) head = Buffer.concat([head, b]).subarray(0, 16);
+        sha.update(b);
+        bytes += b.length;
+        await fh.write(b);
+      }
+    } finally {
+      await fh.close();
+    }
+    if (unknown && !(type = sniff(head))) return null;
+    if (bytes < minBytes) return null;
+    const ext = EXT_BY_TYPE[type] || path.extname(new URL(url).pathname).slice(0, 6) || "";
+    const hash = sha.digest("hex").slice(0, 16);
     const base = slugify(path.basename(new URL(url).pathname, path.extname(new URL(url).pathname))).slice(0, 40);
     const file = path.join(destDir, `${base}-${hash}${ext}`);
-    await fs.mkdir(destDir, { recursive: true });
-    if (!(await exists(file))) await fs.writeFile(file, buf);
-    return { file, bytes: buf.length, type, hash };
+    if (!(await exists(file))) {
+      await fs.rename(tmp, file);
+      tmp = null;
+    }
+    return { file, bytes, type, hash };
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
+    if (tmp) await fs.rm(tmp, { force: true });
   }
 }
 

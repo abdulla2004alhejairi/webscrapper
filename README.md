@@ -65,8 +65,7 @@ Every flag takes a handle or a full URL and can be repeated. Everything is colle
 
 **`--all-socials`** follows every social link found on the website, in the Instagram bio and on
 link-in-bio pages (Linktree, Taplink, Beacons…), and collects each account. Share buttons and links
-to single posts are ignored, the same account linked twice is collected once, and at most two
-accounts per platform are taken (pass others with `--social`). Map links are listed in the report.
+to single posts are ignored, and the same account linked twice is collected once. Map links are listed in the report.
 Instagram is only scraped here if it hasn't been collected in this folder before.
 
 Tools: gallery-dl (Facebook, X, TikTok, Snapchat, Pinterest, Bluesky, Tumblr) and yt-dlp (YouTube:
@@ -77,7 +76,7 @@ scraping goes against these sites' terms, and only do it for businesses that ask
 
 ## Websites
 
-Crawls same-site pages only (default 30, `--max-pages`), waits 0.6 s between pages, and follows
+Crawls every same-site page (cap it with `--max-pages`), waits 0.6 s between pages, and follows
 robots.txt unless `--ignore-robots` is given. Pulls schema.org data (hours, address, phone), contact
 links, social/WhatsApp/Maps links, embedded videos/maps, and images (largest `srcset` size,
 lazy-loaded `data-src`, CSS backgrounds, `og:image`, icons). Sites that build everything in

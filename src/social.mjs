@@ -449,7 +449,10 @@ async function viaTelegram(url, handle, dir, o) {
   const profile = { username: handle };
   const posts = [];
   let before = null;
-  for (let pageNo = 0; pageNo < 200 && posts.length < max; pageNo++) {
+  // Pages back through the whole channel history; stops when a page brings nothing older.
+  for (let pageNo = 0, last = null; posts.length < max; pageNo++) {
+    if (pageNo > 0 && before === last) break;
+    last = before;
     const page = await getHtml(`https://t.me/s/${handle}${before ? `?before=${before}` : ""}`);
     if (!page.html) break;
     const $ = cheerio.load(page.html);

@@ -32,7 +32,7 @@ Sources (any combination; re-running adds to the same folder):
   All platform flags can be repeated.
 
 Options:
-  --max-pages <n>              Website pages to crawl (default 30)
+  --max-pages <n|all>          Website pages to crawl (default all)
   --ignore-robots              Crawl pages robots.txt disallows (only with the owner's permission)
   --limit <n|all>              Posts per account (default all; a number caps it and goes faster)
   --max-videos <n|all>         YouTube videos to download (default all)
@@ -54,7 +54,7 @@ const { values: a } = parseArgs({
     ...Object.fromEntries(PLATFORM_FLAGS.map((f) => [f, { type: "string", multiple: true }])),
     social: { type: "string", multiple: true },
     "all-socials": { type: "boolean", default: false },
-    "max-pages": { type: "string", default: "30" },
+    "max-pages": { type: "string", default: "all" },
     "ignore-robots": { type: "boolean", default: false },
     limit: { type: "string", default: "all" },
     "max-videos": { type: "string", default: "all" },
@@ -106,7 +106,7 @@ async function step(label, fn) {
 if (a.website)
   await step(`Website ${a.website}`, async () => {
     data.sources.website = await collectWebsite(a.website, dir, {
-      maxPages: Number(a["max-pages"]),
+      maxPages: /^(all|0)$/i.test(a["max-pages"]) ? Infinity : Number(a["max-pages"]),
       ignoreRobots: a["ignore-robots"],
     });
   });
@@ -148,7 +148,6 @@ for (const [p, v] of requested) await social(p, v);
 
 if (a["all-socials"]) {
   console.log("\n▶ Looking for more social accounts (website, Instagram bio, link-in-bio pages)…");
-  const perPlatform = {};
   const maps = new Set();
   const queue = knownLinks(data);
   while (queue.length) {
@@ -160,11 +159,6 @@ if (a["all-socials"]) {
     done.add(key);
     if (p === "maps") {
       maps.add(url);
-      continue;
-    }
-    // Sites often link a partner's or designer's account too; two per platform is plenty.
-    if ((perPlatform[p] = (perPlatform[p] || 0) + 1) > 2) {
-      console.log(`  skipping ${url} (already have 2 ${LABELS[p]} accounts; pass it with --social to include it)`);
       continue;
     }
     if (p === "instagram") {

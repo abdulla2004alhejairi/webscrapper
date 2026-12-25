@@ -70,7 +70,7 @@ function flattenLd(node, out = []) {
   return out;
 }
 
-export async function collectWebsite(startUrl, dir, { maxPages = 30, ignoreRobots = false, delayMs = 600 } = {}) {
+export async function collectWebsite(startUrl, dir, { maxPages = Infinity, ignoreRobots = false, delayMs = 600 } = {}) {
   const start = normalizeStart(startUrl);
   const site = host(start);
   const origin = new URL(start).origin;
